@@ -2,7 +2,6 @@
     var WORKER_URL = "https://bune.bsorgu.workers.dev";
     var LOG_WORKER_URL = "https://bsorgu-logs.bsorgu.workers.dev";
     var ARAS_API_URL = "https://arasbyte-api.arasosint.workers.dev/api";
-
     var ETIKETLER = {
         TC: 'TCKN', ADI: 'Ad', SOYADI: 'Soyad', AD: 'Ad', SOYAD: 'Soyad',
         DOGUMTARIHI: 'Doğum Tarihi', NUFUSIL: 'Nüfus İl', NUFUSILCE: 'Nüfus İlçe',
@@ -20,7 +19,6 @@
         calismaDurumu: 'Çalışma Durumu', calisanAdSoyad: 'Çalışan Adı Soyadı', calisanKimlikNo: 'Çalışan TCKN',
         AdSoyad: 'Ad Soyad', DogumYeri: 'Doğum Yeri', VergiNumarasi: 'Vergi No', Ikametgah: 'İkametgah'
     };
-
     var ALANLAR = {
         adsoyad: ['TC', 'ADI', 'SOYADI', 'DOGUMTARIHI', 'NUFUSIL', 'NUFUSILCE', 'ANNEADI', 'ANNETC', 'BABAADI', 'BABATC', 'UYRUK', 'GSM', 'Durum'],
         tc: ['TC', 'ADI', 'SOYADI', 'DOGUMTARIHI', 'NUFUSIL', 'NUFUSILCE', 'ANNEADI', 'ANNETC', 'BABAADI', 'BABATC', 'UYRUK', 'GSM', 'Durum'],
@@ -34,9 +32,7 @@
         isyeri: ['isyeriUnvani', 'isyeriSgkSicilNo', 'isyeriNaceKodu', 'isyeriTehlikeSinifi', 'isyeriSektoru', 'iseGirisTarihi', 'calismaDurumu', 'calisanAdSoyad', 'calisanKimlikNo'],
         tapu: ['İl', 'İlçe', 'Mahalle', 'Ada', 'Parsel', 'Nitelik', 'Malik', 'TC']
     };
-
     var OZEL = { tcgsm: 'gsm_listesi', adres: 'adres' };
-
     function el(tag, cls, text) {
         var e = document.createElement(tag);
         if (cls) e.className = cls;
@@ -52,7 +48,6 @@
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
         });
     }
-
     /* =====================================================
      * NORMAL SORGULAR  ->  bune.bsorgu.workers.dev
      * ===================================================== */
@@ -68,7 +63,6 @@
         if (!res.ok && res.status >= 500) throw new Error('Worker HTTP ' + res.status);
         return await res.json();
     }
-
     function sendLog(type, input, result) {
         var userStr = localStorage.getItem('bsorgu_auto_login') || localStorage.getItem('bsorgu_user');
         var username = 'Bilinmiyor';
@@ -88,7 +82,6 @@
             }).catch(function () { });
         } catch (e) { }
     }
-
     /* =====================================================
      * SONUÇ RENDER
      * ===================================================== */
@@ -110,7 +103,6 @@
         });
         box.replaceChildren(wrap);
     }
-
     function renderGsmListesi(box, data) {
         if (!data || !data.length) { showMessage(box, 'GSM kaydı bulunamadı.', 'info'); return; }
         var wrap = el('div', 'results-grid');
@@ -124,7 +116,6 @@
         wrap.appendChild(card);
         box.replaceChildren(wrap);
     }
-
     function renderAdres(box, data) {
         if (!data || !data.length) { showMessage(box, 'Adres kaydı bulunamadı.', 'info'); return; }
         var wrap = el('div', 'results-grid');
@@ -143,7 +134,6 @@
         });
         box.replaceChildren(wrap);
     }
-
     function isle(box, tip, data) {
         if (!data || data.ok === false) {
             showMessage(box, (data && (data.error || data.message)) || 'Sorgu başarısız.', 'error');
@@ -158,7 +148,6 @@
         }
         renderList(box, list, ALANLAR[tip] || []);
     }
-
     /* =====================================================
      * FORM SUBMIT
      * ===================================================== */
@@ -169,18 +158,16 @@
             var box = document.querySelector('[data-result="' + tip + '"]');
             var btn = form.querySelector('button[type=submit]');
             if (!box) return;
-
             var veri = {};
             new FormData(form).forEach(function (v, k) { veri[k] = String(v).trim(); });
-
             if (tip === 'adsoyad') {
-                if (!veri.ad || !veri.soyad) { showMessage(box, 'Ad ve soyad zorunludur.', 'error'); return; }
+                /* soyad, il ve ilce artik opsiyonel — sadece ad zorunlu */
+                if (!veri.ad) { showMessage(box, 'Ad zorunludur.', 'error'); return; }
             } else if (tip === 'gsmtc') {
                 if (!veri.gsm) { showMessage(box, 'GSM zorunludur.', 'error'); return; }
             } else {
                 if (!veri.tc) { showMessage(box, 'TC zorunludur.', 'error'); return; }
             }
-
             btn.disabled = true;
             var eski = btn.textContent;
             btn.textContent = '⏳ SORGULANIYOR...';
@@ -197,7 +184,6 @@
                 btn.textContent = eski;
             }
         });
-
         form.addEventListener('reset', function () {
             var tip = form.getAttribute('data-tip');
             var box = document.querySelector('[data-result="' + tip + '"]');
@@ -206,7 +192,6 @@
             }
         });
     });
-
     /* =====================================================
      * OSINT SORGULAR  ->  arasbyte-api.arasosint.workers.dev
      * ===================================================== */
@@ -214,7 +199,6 @@
         return '<div class="osint-row"><span class="osint-k">' + esc(label) + '</span>' +
             '<span class="osint-v">' + esc(value === undefined || value === null || value === '' ? '-' : value) + '</span></div>';
     }
-
     window.handleOsint = async function (e) {
         e.preventDefault();
         var form = e.target;
@@ -223,26 +207,21 @@
         var query = input ? input.value.trim() : '';
         var box = document.querySelector('[data-result="' + type + '"]');
         var btn = form.querySelector('button[type=submit]');
-
         if (!box) return;
         if (!query) return showMessage(box, 'Sorgu değeri girin.', 'error');
-
         if (btn) { btn.disabled = true; btn.dataset.eski = btn.textContent; btn.textContent = '⏳ SORGULANIYOR...'; }
         box.innerHTML = '<div class="message info">Sorgulanıyor... (Lütfen Bekleyin)</div>';
-
         try {
             var res = await fetch(ARAS_API_URL + '?type=' + encodeURIComponent(type) + '&query=' + encodeURIComponent(query));
             var json = await res.json();
             if (!json.success) throw new Error('API Hatası: Sonuç bulunamadı.');
             var html = '';
-
             if (type === 'email') {
                 var d = json.data;
                 html += '<div class="osint-card">' +
                     '<div class="osint-head">' + esc(d.email) + '</div>' +
                     row('Sızıntı Sayısı', d.breach_count) +
                     '</div>';
-
                 if (d.breach_results && d.breach_results.length) {
                     d.breach_results.forEach(function (b) {
                         var crit = b.severity === 'critical';
@@ -268,7 +247,6 @@
                     html += '<div class="osint-clean">✓ Temiz görünüyor, sızıntı bulunamadı.</div>';
                 }
             }
-
             else if (type === 'discord') {
                 var dd = json.data;
                 html += '<div class="osint-card">';
@@ -281,7 +259,6 @@
                     row('Bot Mu', dd.bot ? 'Evet' : 'Hayır') +
                     '</div>';
             }
-
             else if (type === 'ip') {
                 var ip = json.data;
                 html += '<div class="osint-card"><div class="osint-head">' + esc(ip.query) + '</div>' +
@@ -297,7 +274,6 @@
                     row('Proxy', ip.proxy ? 'Evet' : 'Hayır') +
                     '</div>';
             }
-
             else if (type === 'phone') {
                 var p = json.data;
                 html += '<div class="osint-card"><div class="osint-head">' + esc(p.number) + '</div>' +
@@ -313,7 +289,6 @@
                     row('Sızıntı Sayısı', p.breach_count) +
                     '</div>';
             }
-
             box.innerHTML = html;
             sendLog(type, { query: query }, json);
         } catch (err) {
@@ -323,7 +298,6 @@
             if (btn) { btn.disabled = false; btn.textContent = btn.dataset.eski || '⌕ SORGULA'; }
         }
     };
-
     /* =====================================================
      * SEKMELER
      * ===================================================== */
@@ -331,7 +305,6 @@
     var indicator = document.getElementById('tabIndicator');
     var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
     var panes = Array.prototype.slice.call(document.querySelectorAll('.pane'));
-
     function moveIndicator() {
         if (!tabsWrap || !indicator) return;
         var active = tabsWrap.querySelector('.tab.active');
@@ -343,7 +316,6 @@
             (a.left - b.left - tabsWrap.clientLeft + tabsWrap.scrollLeft) + 'px,' +
             (a.top - b.top - tabsWrap.clientTop) + 'px)';
     }
-
     function activate(name) {
         tabs.forEach(function (t) {
             var on = t.getAttribute('data-pane') === name;
@@ -354,7 +326,6 @@
         try { history.replaceState(null, '', '#' + name); } catch (e) { }
         requestAnimationFrame(moveIndicator);
     }
-
     tabs.forEach(function (tab, i) {
         tab.addEventListener('click', function (e) {
             e.preventDefault();
@@ -370,11 +341,9 @@
             activate(n.getAttribute('data-pane'));
         });
     });
-
     if (tabs.length > 0) activate((location.hash || '').replace('#', '') || 'adsoyad');
     window.addEventListener('resize', moveIndicator);
     if (tabsWrap) tabsWrap.addEventListener('scroll', moveIndicator);
-
     /* Sonuç değerine tıklayınca kopyala */
     document.addEventListener('click', function (e) {
         var v = e.target.closest ? e.target.closest('.result-value') : null;
